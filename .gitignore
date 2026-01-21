@@ -1,31 +1,112 @@
-# Ignorar archivos sensibles y de desarrollo
+# ============================================
+# ARCHIVOS SENSIBLES Y CREDENCIALES
+# ============================================
 .env
+.env.local
+.env.production
 config/oauth_credentials.json
 config/token.json
 config/tokens/
+config/gmail_token.json
+config/model_storage.json
+config/credentials.json
 
-# Cache y datos
-data/*.json
-cache/
+# ============================================
+# ARCHIVOS PESADOS (>10MB)
+# ============================================
+# Assets pesados (brochures, videos, archivos grandes)
+assets/brochures/*.zip
+assets/brochures/*.pdf
+assets/videos/
+*.zip
+*.rar
+*.7z
+*.tar.gz
 
-# Python virtual environment
+# Ejecutables
+*.exe
+ngrok.exe
+ngrok.zip
+
+# ============================================
+# DEPENDENCIAS Y LIBRERÍAS
+# ============================================
+# Python virtual environment (301MB)
 venv/
+env/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
 
-# Modelos entrenados (son muy pesados)
-models/*.pkl
-
-# Vendor (se instala con composer)
+# Vendor PHP - Composer (125MB)
 vendor/
 
-# IDE
+# Node modules (si los usas)
+node_modules/
+
+# ============================================
+# MACHINE LEARNING
+# ============================================
+# Modelos entrenados (son muy pesados)
+models/*.pkl
+models/*/email_classifier.pkl
+models/*/tfidf_vectorizer.pkl
+models/archive/
+
+# Mantener estructura de carpetas
+!models/.gitkeep
+!models/current/.gitkeep
+
+# ============================================
+# CACHE Y DATOS TEMPORALES
+# ============================================
+# Cache
+cache/
+cache/*.json
+data/*.json
+data/emails_cache.json
+
+# Mantener archivos de entrenamiento
+!data/train_data.csv
+!data/test_data.csv
+!data/labels_config.json
+!data/dataset_metadata.json
+
+# ============================================
+# IDE Y EDITORES
+# ============================================
 .vscode/
 .idea/
-
-# Logs
-*.log
-
-# OS files
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
+
+# ============================================
+# LOGS Y DEBUGGING
+# ============================================
+*.log
+logs/
+debug.log
+error.log
+
+# ============================================
+# BACKUPS Y TEMPORALES
+# ============================================
+*.bak
+*.tmp
+*.temp
+~$*
+
+# ============================================
+# SISTEMA OPERATIVO
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
