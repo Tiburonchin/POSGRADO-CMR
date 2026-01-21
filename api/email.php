@@ -90,6 +90,54 @@ try {
             ]);
             break;
             
+        case 'attachment':
+            // GET: Obtener un adjunto
+            $messageId = $_GET['messageId'] ?? '';
+            $attachmentId = $_GET['attachmentId'] ?? '';
+            $mimeType = $_GET['mimeType'] ?? 'application/octet-stream';
+            $filename = $_GET['filename'] ?? 'attachment';
+            
+            if (empty($messageId) || empty($attachmentId)) {
+                throw new Exception('messageId y attachmentId requeridos');
+            }
+            
+            $content = $gmail->getAttachment($messageId, $attachmentId);
+            
+            if (!$content) {
+                throw new Exception('No se pudo obtener el adjunto');
+            }
+            
+            // Servir el archivo directamente
+            header('Content-Type: ' . $mimeType);
+            header('Content-Disposition: inline; filename="' . $filename . '"');
+            echo $content;
+            exit;
+            
+        case 'attachment_base64':
+            // GET: Obtener un adjunto como base64 (para mostrar en img src)
+            $messageId = $_GET['messageId'] ?? '';
+            $attachmentId = $_GET['attachmentId'] ?? '';
+            $mimeType = $_GET['mimeType'] ?? 'image/jpeg';
+            
+            if (empty($messageId) || empty($attachmentId)) {
+                throw new Exception('messageId y attachmentId requeridos');
+            }
+            
+            $content = $gmail->getAttachment($messageId, $attachmentId);
+            
+            if (!$content) {
+                echo json_encode(['success' => false, 'error' => 'No se pudo obtener']);
+                exit;
+            }
+            
+            // Devolver como data URL
+            $base64 = base64_encode($content);
+            echo json_encode([
+                'success' => true,
+                'dataUrl' => "data:{$mimeType};base64,{$base64}"
+            ]);
+            break;
+            
         case 'reply':
             // POST: Enviar respuesta
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

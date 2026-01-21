@@ -257,6 +257,45 @@
                         </div>
                     </div>
 
+                    <!-- Attachments Section -->
+                    <div x-show="selectedEmail?.attachments?.length > 0" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                        <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <span>📎</span> Adjuntos (<span x-text="selectedEmail?.attachments?.length || 0"></span>)
+                        </h4>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            <template x-for="att in (selectedEmail?.attachments || [])" :key="att.id">
+                                <div class="relative group">
+                                    <!-- Image Preview -->
+                                    <template x-if="att.mimeType?.startsWith('image/')">
+                                        <div class="aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 cursor-pointer hover:shadow-lg transition"
+                                             @click="openAttachment(att)">
+                                            <img :src="getAttachmentUrl(att)" 
+                                                 :alt="att.filename"
+                                                 class="w-full h-full object-cover"
+                                                 loading="lazy">
+                                        </div>
+                                    </template>
+                                    <!-- Non-image file -->
+                                    <template x-if="!att.mimeType?.startsWith('image/')">
+                                        <a :href="getAttachmentDownloadUrl(att)" 
+                                           target="_blank"
+                                           class="aspect-square rounded-xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-3 hover:shadow-lg transition">
+                                            <svg class="w-10 h-10 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span class="text-xs text-slate-500 mt-2 truncate max-w-full" x-text="att.filename"></span>
+                                        </a>
+                                    </template>
+                                    <!-- Filename overlay for images -->
+                                    <template x-if="att.mimeType?.startsWith('image/')">
+                                        <div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-2 truncate rounded-b-xl opacity-0 group-hover:opacity-100 transition"
+                                             x-text="att.filename"></div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
                     <!-- Email Content -->
                     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm flex-1 flex flex-col min-h-[300px]">
                         <div class="p-4 border-b border-slate-100">
@@ -475,6 +514,21 @@ function emailDashboard() {
         extractProgram(text) {
             const m = (text || '').match(/(?:ESPECIALIDAD|PROGRAMA)\s*[:\.]\s*([^\n\r]+)/i);
             return m ? m[1].replace(/[:\.]/g, '').trim() : null;
+        },
+        
+        // ============ ATTACHMENT HELPERS ============
+        getAttachmentUrl(att) {
+            if (!att) return '';
+            return `api/email.php?action=attachment&messageId=${att.messageId}&attachmentId=${att.id}&mimeType=${encodeURIComponent(att.mimeType)}&filename=${encodeURIComponent(att.filename)}`;
+        },
+        
+        getAttachmentDownloadUrl(att) {
+            return this.getAttachmentUrl(att);
+        },
+        
+        openAttachment(att) {
+            if (!att) return;
+            window.open(this.getAttachmentUrl(att), '_blank');
         },
         
         toast(message, type = 'success') {
