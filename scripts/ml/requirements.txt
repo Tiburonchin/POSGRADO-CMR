@@ -1,0 +1,5 @@
+# Requirements for Email ML Classification
+# Install: pip install -r requirements.txt
+
+pandas>=1.5.0
+scikit-learn>=1.0.0

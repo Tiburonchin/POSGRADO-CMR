@@ -1,0 +1,4 @@
+# Protect config directory from web access
+<FilesMatch ".*">
+    Require all denied
+</FilesMatch>

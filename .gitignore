@@ -1,0 +1,31 @@
+# Ignorar archivos sensibles y de desarrollo
+.env
+config/oauth_credentials.json
+config/token.json
+config/tokens/
+
+# Cache y datos
+data/*.json
+cache/
+
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Modelos entrenados (son muy pesados)
+models/*.pkl
+
+# Vendor (se instala con composer)
+vendor/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
