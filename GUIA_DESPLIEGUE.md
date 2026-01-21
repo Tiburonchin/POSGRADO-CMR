@@ -1,235 +1,191 @@
-# Guía de Despliegue - WhatsApp CRM
+# 🚀 Guía de Despliegue - CRM Posgrado UNAC
 
-## ✅ Requisitos del Servidor
+## Requisitos del Servidor
 
-### Software necesario:
+### Software Necesario
 
-| Software         | Versión mínima | Para qué                 |
-| ---------------- | -------------- | ------------------------ |
-| **Node.js**      | 18+            | Servidor WhatsApp Bridge |
-| **PHP**          | 8.0+           | Backend y APIs           |
-| **Composer**     | 2.0+           | Dependencias PHP         |
-| **Apache/Nginx** | -              | Servidor web             |
-| **SQLite**       | 3+             | Base de datos usuarios   |
+| Componente | Versión Mínima | Notas                                          |
+| ---------- | -------------- | ---------------------------------------------- |
+| PHP        | 8.1+           | Con extensiones: curl, json, mbstring, openssl |
+| Composer   | 2.x            | Para instalar dependencias PHP                 |
+| Python     | 3.10+          | Para clasificación ML                          |
+| pip        | 21+            | Para instalar librerías Python                 |
 
-### Extensiones PHP requeridas:
+### Extensiones PHP Requeridas
 
-```
-php-sqlite3
-php-curl
-php-json
-php-mbstring
+```bash
+# Verificar extensiones
+php -m | grep -E 'curl|json|mbstring|openssl'
+
+# Instalar en Ubuntu/Debian
+sudo apt install php8.1-curl php8.1-mbstring php8.1-xml
 ```
 
 ---
 
-## 📁 Archivos a subir
+## Pasos de Despliegue
 
-```
-plataforma_A/
-├── api/                    # APIs PHP
-├── config/                 # Configuración
-├── data/                   # Base de datos SQLite
-│   └── users.db
-├── public/                 # Assets públicos
-├── src/
-│   ├── Services/           # Servicios PHP
-│   └── whatsapp-bridge/    # Servidor Node.js
-│       ├── server.js
-│       ├── package.json
-│       └── data/           # Mensajes (se crea solo)
-├── templates/              # Vistas PHP
-├── vendor/                 # Dependencias (Composer)
-├── composer.json
-└── index.php
-```
-
----
-
-## 🚀 Pasos de Instalación
-
-### 1. Subir archivos
+### 1. Subir Archivos al Servidor
 
 ```bash
-# Subir todo el proyecto a tu servidor
-scp -r plataforma_A/ usuario@servidor:/var/www/html/
+# Opción A: Desde GitHub
+git clone https://github.com/Tiburonchin/POSGRADO-CMR.git
+cd POSGRADO-CMR
+
+# Opción B: Subir via FTP/SFTP
+# Sube toda la carpeta excepto: venv/, vendor/, data/, models/
 ```
 
-### 2. Instalar dependencias PHP
+### 2. Instalar Dependencias PHP
 
 ```bash
-cd /var/www/html/plataforma_A
-composer install --no-dev
+cd /ruta/al/proyecto
+composer install --no-dev --optimize-autoloader
 ```
 
-### 3. Instalar dependencias Node.js
+### 3. Configurar Entorno Python
 
 ```bash
-cd /var/www/html/plataforma_A/src/whatsapp-bridge
-npm install
+# Crear entorno virtual
+python -m venv venv
+
+# Activar (Linux/Mac)
+source venv/bin/activate
+
+# Activar (Windows)
+.\venv\Scripts\activate
+
+# Instalar dependencias
+pip install -r scripts/ml/requirements.txt
 ```
 
-### 4. Configurar permisos
+### 4. Configurar Variables de Entorno
+
+Edita `config/.env`:
+
+```env
+# Base URL de tu servidor
+APP_URL=https://tudominio.com
+
+# Google OAuth (obtener de Google Cloud Console)
+GOOGLE_CLIENT_ID=tu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=tu-client-secret
+
+# Google Drive
+GOOGLE_DRIVE_FOLDER_ID=id-de-carpeta-drive
+
+# Google Sheets
+GOOGLE_SHEET_ID=id-de-tu-hoja
+```
+
+### 5. Configurar Credenciales de Google
+
+#### A. OAuth Credentials
+
+1. Ve a [Google Cloud Console](https://console.cloud.google.com)
+2. Crea un proyecto o selecciona existente
+3. Habilita APIs: Gmail, Drive, Sheets
+4. Credenciales → Crear credenciales → ID de cliente OAuth
+5. Tipo: Aplicación web
+6. URIs de redirección autorizados:
+   - `https://tudominio.com/api/gmail_auth.php`
+7. Descarga JSON y guárdalo como `config/oauth_credentials.json`
+
+#### B. Service Account (para Drive/Sheets)
+
+1. Credenciales → Crear credenciales → Cuenta de servicio
+2. Descarga JSON y guárdalo como `config/service_account.json`
+3. Comparte tu carpeta de Drive con el email de la cuenta de servicio
+
+### 6. Crear Directorios Necesarios
 
 ```bash
-chmod -R 755 /var/www/html/plataforma_A
-chmod -R 777 data/
-chmod -R 777 src/whatsapp-bridge/data/
+mkdir -p data cache models config/tokens
+chmod 775 data cache models config/tokens
 ```
 
-### 5. Configurar Google Sheets (si usas)
+### 7. Configurar Servidor Web
 
-- Subir `credentials.json` a `config/`
-- Ajustar rutas en `config/app.php`
-
----
-
-## ⚙️ Configuración del Servidor
-
-### Apache Virtual Host
+#### Apache (.htaccess ya incluido)
 
 ```apache
-<VirtualHost *:80>
-    ServerName tudominio.com
-    DocumentRoot /var/www/html/plataforma_A/public
-
-    <Directory /var/www/html/plataforma_A/public>
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
+# Asegúrate de que mod_rewrite esté habilitado
+sudo a2enmod rewrite
+sudo systemctl restart apache2
 ```
 
-### Nginx
+#### Nginx
 
 ```nginx
-server {
-    listen 80;
-    server_name tudominio.com;
-    root /var/www/html/plataforma_A/public;
-    index index.php;
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}
 
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php8.0-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        include fastcgi_params;
-    }
+location ~ \.php$ {
+    fastcgi_pass unix:/var/run/php/php8.1-fpm.sock;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    include fastcgi_params;
 }
 ```
 
 ---
 
-## 🟢 Ejecutar Node.js en Producción
+## Verificación
 
-### Opción 1: PM2 (Recomendado)
+### Checklist Post-Despliegue
 
-```bash
-# Instalar PM2
-npm install -g pm2
+- [ ] `https://tudominio.com` carga el dashboard
+- [ ] `https://tudominio.com/api/gmail_auth.php` redirige a Google
+- [ ] Después de autorizar, los correos se sincronizan
+- [ ] El modelo ML entrena correctamente
 
-# Iniciar servidor
-cd /var/www/html/plataforma_A/src/whatsapp-bridge
-pm2 start server.js --name "whatsapp-crm"
-
-# Hacer que inicie con el sistema
-pm2 startup
-pm2 save
-```
-
-### Opción 2: Systemd
-
-Crear `/etc/systemd/system/whatsapp-crm.service`:
-
-```ini
-[Unit]
-Description=WhatsApp CRM Bridge
-After=network.target
-
-[Service]
-Type=simple
-User=www-data
-WorkingDirectory=/var/www/html/plataforma_A/src/whatsapp-bridge
-ExecStart=/usr/bin/node server.js
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo systemctl enable whatsapp-crm
-sudo systemctl start whatsapp-crm
-```
-
----
-
-## 🔒 Configuración de Seguridad
-
-### 1. Cambiar contraseña admin
-
-```sql
--- Genera hash en PHP: echo password_hash('nueva_contraseña', PASSWORD_DEFAULT);
-UPDATE users SET password_hash = '$2y$10$...' WHERE username = 'admin';
-```
-
-### 2. Configurar HTTPS
-
-```bash
-# Con Certbot (Let's Encrypt)
-sudo certbot --apache -d tudominio.com
-```
-
-### 3. Ajustar URL del servidor Node.js
-
-En `templates/whatsapp_crm.php`, cambiar:
-
-```javascript
-apiBase: "http://localhost:3000";
-// Por:
-apiBase: "https://tudominio.com:3000";
-```
-
----
-
-## 🔧 Verificación
+### Pruebas
 
 ```bash
 # Verificar PHP
 php -v
 
-# Verificar Node
-node -v
+# Verificar dependencias
+composer check-platform-reqs
 
-# Verificar servidor Node corriendo
-pm2 status
+# Verificar Python
+./venv/bin/python --version
 
-# Ver logs
-pm2 logs whatsapp-crm
-
-# Probar endpoint
-curl http://localhost:3000/status?userId=1
+# Probar clasificación
+./venv/bin/python scripts/ml/classify.py "test voucher de pago"
 ```
 
 ---
 
-## ⚠️ Notas Importantes
+## Archivos Sensibles (NO subir a Git)
 
-1. **WhatsApp limita sesiones**: Máximo 4 dispositivos vinculados
-2. **El servidor Node.js debe estar siempre corriendo**
-3. **Los datos de sesión se guardan en `src/whatsapp-bridge/.wwebjs_auth/`**
-4. **Hacer backup de `data/users.db` regularmente**
-5. **Puerto 3000 debe estar abierto en firewall**
+| Archivo                         | Descripción           |
+| ------------------------------- | --------------------- |
+| `config/.env`                   | Variables de entorno  |
+| `config/oauth_credentials.json` | Credenciales OAuth    |
+| `config/service_account.json`   | Cuenta de servicio    |
+| `config/token.json`             | Token de acceso Gmail |
+| `data/emails_cache.json`        | Cache de correos      |
+| `models/*.pkl`                  | Modelos entrenados    |
 
 ---
 
-## 📞 Puertos a abrir
+## Solución de Problemas
 
-| Puerto | Servicio         |
-| ------ | ---------------- |
-| 80     | HTTP (Apache)    |
-| 443    | HTTPS (Apache)   |
-| 3000   | Node.js WhatsApp |
+### "Gmail no autorizado"
+
+1. Ve a `https://tudominio.com/api/gmail_auth.php`
+2. Autoriza con la cuenta de Gmail
+3. Verifica que `config/token.json` se haya creado
+
+### "Python no encontrado"
+
+- Verifica la ruta del venv en `api/email_sync.php`
+- Cambia `/venv/Scripts/python.exe` a `/venv/bin/python` en Linux
+
+### Permisos de escritura
+
+```bash
+sudo chown -R www-data:www-data data cache models config/tokens
+sudo chmod -R 775 data cache models config/tokens
+```
